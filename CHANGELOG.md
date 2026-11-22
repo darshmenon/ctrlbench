@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `ctrlbench/bench_fast_py.py`: can Python close the IK gap without C++? A numba-compiled solver and a batched numpy solver on the same UR3 DH damped least squares, checked against the numpy reference (identical iteration counts) before timing. On one pinned core: numpy about 1.75 ms, batched numpy about 0.57 ms per target (throughput only), numba about 54 us, C++ about 5 us. Run with `python -m ctrlbench.bench_fast_py out.json`; needs `numba`.
 - Tests: unit tests for `rot_err`, the DH Jacobian (against finite differences), `dls_step`, `stats`, `time_calls` and the report loader/aggregator; none need MuJoCo or a C++ build.
 
 ## 0.1.0
