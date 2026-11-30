@@ -2,7 +2,23 @@
 
 [![CI](https://github.com/darshmenon/ctrlbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/darshmenon/ctrlbench/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/darshmenon/ctrlbench)](https://github.com/darshmenon/ctrlbench/releases) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE) ![python](https://img.shields.io/badge/python-3.10%2B-blue) ![C%2B%2B](https://img.shields.io/badge/C%2B%2B-17-lightgrey)
 
-A measured C++ vs Python comparison of the building blocks of arm control, on a UR3, on one real (busy) machine. Every implementation pair is first checked to give the same answer, then timed many times.
+**Use it when** you are deciding whether part of your robot arm software needs C++ or whether Python is fast enough.
+
+**What it is:** measured timings, C++ against Python, for inverse kinematics (joint angles for a target position), impedance control (making the arm behave like a spring) and ROS 2 nodes, on a UR3 arm model, from one busy test machine. Each pair is first checked to give the same answer.
+
+**What you get back:** tables and plots in `results/`. Two rows of the median times:
+
+| Benchmark | Python median | C++ median | Python / C++ |
+|---|---|---|---|
+| IK, UR3 DH model | 1,361 us | 3.80 us | 358.4x |
+| ROS 2 round trip at 500 Hz | 288 us | 106 us | 2.7x |
+
+**First command** (the unit tests, which need no C++ build or robot model; to measure on your machine see [Run it](#run-it)):
+
+```bash
+git clone https://github.com/darshmenon/ctrlbench && cd ctrlbench
+pip install -e ".[test]" && make test
+```
 
 ![median time per call, C++ vs Python](results/bars.png)
 
@@ -56,7 +72,7 @@ Raw per-repeat statistics: `results/summary.csv`, aggregates `results/aggregate.
 
 - **Python is fine** for anything under a few hundred Hz or run offline: an IK solve in 1.4 ms, a Pinocchio impedance step in 11 us, a monitoring or diagnostic node at 500 Hz using a quarter of a core. Most tools, analysis and one-off planning do not need C++.
 - **C++ matters** when you call the same small computation many times: reachability maps and sampling planners (hundreds of IK solves per second of wall time in Python against hundreds of thousands in C++), when you want a controller with a CPU budget to spare, and when a 1 kHz loop must not share a core with other work.
-- **A cheap middle path:** put the heavy part behind a C++ library (Pinocchio, MuJoCo) and keep the glue in Python. The Pinocchio rows show that closes most of the gap. Batching the IK in numpy, or compiling the loop (numba, Cython), would narrow the IK gap; neither was tested here.
+- **A cheap middle path:** put the heavy part behind a C++ library (Pinocchio, MuJoCo) and keep the glue in Python. The Pinocchio rows show that closes most of the gap. A later script, `ctrlbench/bench_fast_py.py` (not part of `make bench`; needs `numba`), tried batching in numpy and compiling the loop with numba on the DH IK: on one pinned core, numpy about 1.75 ms, batched numpy about 0.57 ms per target (throughput only), numba about 54 us, C++ about 5 us (figures from [CHANGELOG.md](CHANGELOG.md); a separate run from the tables above, raw output not in `results/`). Cython was not tested.
 
 ## Limits of these numbers
 
@@ -74,4 +90,4 @@ make test
 make bench                              # about 6 minutes, writes results/
 ```
 
-The UR3 model is found at `~/UR3_ROS2_PICK_AND_PLACE/ur_rl_training/models/ur3/ur3.xml`; set `CTRLBENCH_UR3_XML` to use another copy. `python -m ctrlbench.run_all --help` lists the repeat counts and durations.
+`make bench` overwrites the saved files in `results/`. The UR3 model is found at `~/UR3_ROS2_PICK_AND_PLACE/ur_rl_training/models/ur3/ur3.xml`; set `CTRLBENCH_UR3_XML` to use another copy. `python -m ctrlbench.run_all --help` lists the repeat counts and durations.
