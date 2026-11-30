@@ -112,7 +112,7 @@ def main(argv=None):
                     run_pinned(core, [sys.executable, "-m", "ctrlbench.bench_py", name, f"data/{inp}", out])
                 else:
                     run_pinned(core, cpp_cmd(a.build, None, name, "data", out))
-                x = np.loadtxt(out, delimiter=",", skiprows=1)
+                x = np.loadtxt(out, delimiter=",", skiprows=1, ndmin=2)
                 s = C.stats(x[:, 0] / 1e3)                      # microseconds
                 s.update(bench=name, impl=impl, repeat=rep, mean_iters=float(x[:, 1].mean()))
                 rows.append(s)

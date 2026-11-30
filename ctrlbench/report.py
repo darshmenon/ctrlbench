@@ -26,7 +26,7 @@ def per_iter_us(out, bench, impl):
     vals = []
     for f in sorted(os.listdir(f"{out}/raw")):
         if f.startswith(f"{bench}_{impl}_"):
-            x = np.loadtxt(f"{out}/raw/{f}", delimiter=",", skiprows=1)
+            x = np.loadtxt(f"{out}/raw/{f}", delimiter=",", skiprows=1, ndmin=2)
             vals.append(x[:, 0] / 1e3 / (x[:, 1] + 1))
     return float(np.median(np.concatenate(vals))) if vals else float("nan")
 
@@ -59,6 +59,11 @@ def fmt(x):
     return f"{x:,.2f}" if x < 100 else f"{x:,.0f}"
 
 
+def ratio(a, b):
+    """'a / b' as text, 'n/a' when b is zero (a median below the timer resolution reads as 0)."""
+    return f"{a / b:.1f}x" if b else "n/a"
+
+
 def table(agg, env):
     lines = ["| Benchmark | Python median | C++ median | Python p99 | C++ p99 | Python / C++ (median) | Spread of repeat medians (py, C++) |",
              "|---|---|---|---|---|---|---|"]
@@ -68,14 +73,14 @@ def table(agg, env):
         if not p or not c:
             continue
         lines.append(f"| {LABEL[bench]} | {fmt(p['median_us'])} us | {fmt(c['median_us'])} us | {fmt(p['p99_us'])} us | "
-                     f"{fmt(c['p99_us'])} us | {p['median_us'] / c['median_us']:.1f}x | "
+                     f"{fmt(c['p99_us'])} us | {ratio(p['median_us'], c['median_us'])} | "
                      f"{fmt(p['median_min_us'])} to {fmt(p['median_max_us'])} us, {fmt(c['median_min_us'])} to {fmt(c['median_max_us'])} us |")
     its = [(b, next(a for a in agg if a["bench"] == b and a["impl"] == "py"), next(a for a in agg if a["bench"] == b and a["impl"] == "cpp"))
            for b in ("ik_dh", "ik_mj") if any(a["bench"] == b for a in agg)]
     if its:
         lines += ["", "| IK cost per iteration | Python | C++ | Python / C++ |", "|---|---|---|---|"]
         for b, p, c in its:
-            lines.append(f"| {LABEL[b]} | {fmt(p['per_iter_us'])} us | {fmt(c['per_iter_us'])} us | {p['per_iter_us'] / c['per_iter_us']:.1f}x |")
+            lines.append(f"| {LABEL[b]} | {fmt(p['per_iter_us'])} us | {fmt(c['per_iter_us'])} us | {ratio(p['per_iter_us'], c['per_iter_us'])} |")
     rc = [a for a in agg if a["bench"] == "rcl"]
     extra = ""
     if rc:

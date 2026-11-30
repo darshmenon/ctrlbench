@@ -149,3 +149,19 @@ def test_report_load_aggregate_and_fmt(tmp_path):
     assert agg[("ik_dh", "py")]["per_iter_us"] == pytest.approx(0.15)   # median of 1000/1e3/10 and 2000/1e3/10
     assert R.fmt(1234.5) == "1,234"   # one more than 100 loses the decimals
     assert R.fmt(3.14159) == "3.14"
+
+
+def test_report_table_survives_a_zero_cpp_median(tmp_path):
+    from ctrlbench import report as R
+    def row(impl, m):
+        return dict(bench="imp_law", impl=impl, median=m, p95=m, p99=m, jitter=0.0, iqr=0.0)
+    agg = R.aggregate([row("py", 1.0), row("cpp", 0.0)], str(tmp_path))
+    assert "n/a" in R.table(agg, {})
+    assert R.ratio(3.0, 1.5) == "2.0x"
+
+
+def test_per_iter_us_with_a_single_raw_row(tmp_path):
+    from ctrlbench import report as R
+    (tmp_path / "raw").mkdir()
+    (tmp_path / "raw" / "ik_dh_py_0.csv").write_text("t,it,chk\n1000,9,0\n")
+    assert R.per_iter_us(str(tmp_path), "ik_dh", "py") == pytest.approx(0.1)
