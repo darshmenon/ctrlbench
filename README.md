@@ -98,3 +98,12 @@ Only what was actually run (dates are when):
 - 2026-12-19: the unit tests (`python3 -m pytest -q`), 14 pass, 2 skipped, Python 3.10 on Ubuntu 22.04, no ROS simulation. Results described elsewhere in this README were produced by the author earlier and were not rerun on this date.
 - 2026-12-20: the Python UR3 DH IK (`bench_py.solve_dh`, from the home pose) on 199 poses taken from a saved UR3 joint trace (`stall_trace/1.armdoc.jsonl`): 198 converged, 1 did not within the iteration limit; median 29 iterations, 6.1 ms per solve on a loaded machine (not the pinned benchmark setup). The C++ side and the ROS 2 benchmark were not rerun.
 
+
+## Works well with
+
+| Repo | How |
+|---|---|
+| [UR3_ROS2_PICK_AND_PLACE](https://github.com/darshmenon/UR3_ROS2_PICK_AND_PLACE) | controllers being timed |
+| [trajlens](https://github.com/darshmenon/trajlens) | motion quality next to speed |
+
+More robotics tools and stacks: [github.com/darshmenon](https://github.com/darshmenon?tab=repositories). If this helps you, a star on the repos you use is appreciated.

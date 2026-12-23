@@ -57,6 +57,20 @@ def pick_core(candidates=range(0, 12), exclude=()):
     return min(cs, key=lambda c: util[c]), util
 
 
+def quiet_problems(info, max_load_per_cpu=0.1):
+    """Reasons a run on this machine should not be called quiet; an empty list means it can be."""
+    out = []
+    if info.get("governor") not in ("performance", ""):
+        out.append(f"cpu governor is {info['governor']}, not performance")
+    load = (info.get("loadavg_at_start") or [0])[0]
+    n = max(info.get("logical_cpus") or 1, 1)
+    if load / n > max_load_per_cpu:
+        out.append(f"load average {load:.1f} on {n} logical cpus is above {max_load_per_cpu} per cpu")
+    if not info.get("isolcpus"):
+        out.append("no isolated cores (isolcpus not on the kernel command line)")
+    return out
+
+
 def env_info():
     cpu = ""
     for line in open("/proc/cpuinfo"):
@@ -80,6 +94,8 @@ def env_info():
         ros_distro=os.environ.get("ROS_DISTRO", ""), taskset=bool(shutil.which("taskset")),
         date=time.strftime("%Y-%m-%d %H:%M:%S"),
     )
+    info["quiet_problems"] = quiet_problems(info)
+    info["quiet"] = not info["quiet_problems"]
     return info
 
 

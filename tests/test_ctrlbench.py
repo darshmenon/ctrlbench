@@ -165,3 +165,11 @@ def test_per_iter_us_with_a_single_raw_row(tmp_path):
     (tmp_path / "raw").mkdir()
     (tmp_path / "raw" / "ik_dh_py_0.csv").write_text("t,it,chk\n1000,9,0\n")
     assert R.per_iter_us(str(tmp_path), "ik_dh", "py") == pytest.approx(0.1)
+
+
+def test_quiet_problems_flags_governor_load_and_no_isolation():
+    from ctrlbench.common import quiet_problems
+    noisy = dict(governor="powersave", loadavg_at_start=[8.6, 9, 8], logical_cpus=22, isolcpus=False)
+    assert len(quiet_problems(noisy)) == 3
+    ok = dict(governor="performance", loadavg_at_start=[0.2, 0.2, 0.2], logical_cpus=22, isolcpus=True)
+    assert quiet_problems(ok) == []
